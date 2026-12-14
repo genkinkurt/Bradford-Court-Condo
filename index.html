@@ -420,8 +420,8 @@ function goHome() {
 }
 
 
-const SUPA_URL = ''; // Enter your own Supabase project URL
-const SUPA_KEY = ''; // Enter your own publishable key
+const SUPA_URL = 'https://oaiiosrbyyablmvacrlm.supabase.co'; // Enter your own Supabase project URL
+const SUPA_KEY = 'sb_publishable_7yV2kFhZ1KMZfOCVlXi_IA_X_UEVju-'; // Enter your own publishable key
 
 async function supaFetch(path, options = {}) {
   if (!SUPA_URL || !SUPA_KEY) throw new Error('Supabase is not configured.');
@@ -527,7 +527,7 @@ async function submitVote(id) {
     name.value = ''; comment.value = ''; form.hidden = true;
     document.getElementById('vote-feedback-' + id).textContent = 'Thank you! Your rating was saved.';
     await loadVotes(id);
-  } catch(e) { status.textContent = 'Could not save your rating. Please try again.'; console.error(e); }
+  } catch(e) { status.textContent = 'Could not save your rating: ' + e.message; console.error(e); }
   finally { btn.disabled = false; btn.textContent = 'Save rating'; }
 }
 
@@ -807,7 +807,7 @@ async function saveVendor() {
     vendors.push(result[0]);
     document.getElementById('searchInput').value = result[0].name;
     buildTabs(); onSearch(); closeModal('addModal');
-  } catch(e) { alert('Database error: ' + e.message); console.error(e); }
+  } catch(e) { alert('Database error: ' + e.message + '\nRefresh before retrying.'); console.error(e); }
   finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Service Provider'; }
 }
 
