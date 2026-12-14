@@ -807,7 +807,7 @@ async function saveVendor() {
     vendors.push(result[0]);
     document.getElementById('searchInput').value = result[0].name;
     buildTabs(); onSearch(); closeModal('addModal');
-  } catch(e) { alert('Could not confirm the vendor was saved. Refresh before retrying.'); console.error(e); }
+  } catch(e) { alert('Database error: ' + e.message); console.error(e); }
   finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Service Provider'; }
 }
 
