@@ -405,20 +405,21 @@ function renderCategoryAdminList() {
     const count=vendors.filter(v=>(v.category||'').trim().toLowerCase()===name.toLowerCase()).length;
     const row=document.createElement('div'); row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ddd';
     const label=document.createElement('span'); label.style.flex='1'; label.textContent=name+' ('+count+' vendors)';
-    const button=document.createElement('button'); button.type='button'; button.className='btn btn-ghost btn-sm'; button.textContent='Delete'; button.style.color='#a32626'; button.disabled=count>0; button.onclick=()=>deleteStandaloneCategory(name,button);
+    const button=document.createElement('button'); button.type='button'; button.className='btn btn-ghost btn-sm'; button.textContent='Delete'; button.style.color='#a32626'; button.onclick=()=>deleteStandaloneCategory(name,button);
     row.append(label,button); list.append(row);
   }
   if (!list.childElementCount) list.textContent='No categories yet.';
 }
 async function deleteStandaloneCategory(name,button) {
-  if (!adminSession || button.disabled || !confirm('Delete category "'+name+'"? No vendor records will be deleted.')) return;
+  if (!adminSession || button.disabled || !confirm('Permanently delete category "'+name+'" and ALL vendors, ratings and comments in it? This cannot be undone.')) return;
   const status=document.getElementById('categoryAdminStatus'); button.disabled=true; status.textContent='Deleting…';
   try {
-    const deleted=await supaFetch('rpc/delete_empty_vendor_category',{method:'POST',body:JSON.stringify({category_name:name}),headers:{Authorization:'Bearer '+adminSession.access_token}});
+    const deleted=await supaFetch('rpc/delete_vendor_category',{method:'POST',body:JSON.stringify({category_name:name}),headers:{Authorization:'Bearer '+adminSession.access_token}});
     if (deleted!==true) throw new Error('Category not found. Refresh before retrying.');
+    vendors=vendors.filter(v=>(v.category||'').trim().toLowerCase()!==name.trim().toLowerCase());
     standaloneCategories=standaloneCategories.filter(c=>c.trim().toLowerCase()!==name.toLowerCase());
     if(activeTab.toLowerCase()===name.toLowerCase()) { activeTab='all'; if(!document.getElementById('searchInput').value) onSearch(); }
-    buildTabs(); renderCategoryAdminList(); status.textContent='Category deleted.';
+    buildTabs(); if(document.getElementById('vendorHeader').style.display!=='none') renderVendors(); renderCategoryAdminList(); status.textContent='Category and its vendors deleted.';
   } catch(e) { status.textContent=e.message; console.error(e); button.disabled=false; }
 }
 function openCategoryAdmin() {
@@ -515,7 +516,7 @@ async function loadVotes(vendorId) {
 
   const commentsEl = document.getElementById('comments-' + vendorId);
   if (commentsEl) {
-    const votes = await supaFetch('vendor_votes?vendor_id=eq.' + encodeURIComponent(vendorId) + '&order=created_at.desc&select=vote,comment,reviewer_name');
+    const votes = await supaFetch('vendor_votes?vendor_id=eq.' + encodeURIComponent(vendorId) + '&order=created_at.desc&select=id,vote,comment,reviewer_name');
     if (votes && votes.length) {
       commentsEl.innerHTML = votes.map(v => `
         <div class="vote-comment-item">
@@ -524,6 +525,7 @@ async function loadVotes(vendorId) {
             ${v.reviewer_name ? `<span class="vote-comment-reviewer">${esc(v.reviewer_name)}</span>` : ''}
             ${v.comment ? `<span>${esc(v.comment)}</span>` : ''}
           </div>
+          ${adminSession ? `<button type="button" class="btn btn-ghost btn-sm" style="color:#a32626" onclick="event.stopPropagation();deleteReview('${esc(v.id)}','${esc(vendorId)}',this)">Delete</button>` : ''}
         </div>`).join('');
     } else {
       commentsEl.innerHTML = '<div style="font-size:12px;color:#bbb;padding:6px 0;font-style:italic;">No ratings yet.</div>';
@@ -729,7 +731,7 @@ function renderVendors() {
           <div class="vote-comments-list" id="comments-${esc(v.id)}"></div>
         </div>
         <div class="card-actions-row">
-          ${adminSession ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editCurrentFromCard('${esc(v.id)}')">Edit</button>` : ''}
+          ${adminSession ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editCurrentFromCard('${esc(v.id)}')">Edit</button><button type="button" class="btn btn-ghost btn-sm" style="color:#a32626" onclick="event.stopPropagation();deleteFromCard('${esc(v.id)}',this)">Delete</button>` : ''}
           <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();document.getElementById('card-${esc(v.id)}').classList.remove('expanded')">Collapse</button>
         </div>
       </div>
@@ -867,9 +869,8 @@ function editCurrentFromCard(id) {
   editCurrent();
 }
 
-function deleteFromCard(id) {
-  currentId = id;
-  deleteCurrent();
+function deleteFromCard(id,button) {
+  deleteCurrent(id,button);
 }
 
 function editCurrent() {
@@ -893,19 +894,29 @@ function editCurrent() {
   document.getElementById('addModal').classList.add('open');
 }
 
-async function deleteCurrent() {
-  return; // Deletion remains in Supabase dashboard.
-  if (!confirm('Delete this vendor? This cannot be undone.')) return;
-  const isSeedVendor = SEED_VENDORS.some(s => s.id === currentId);
-  if (!isSeedVendor) {
-    await supaFetch('vendors?id=eq.' + currentId, {
-      method: 'DELETE',
-      headers: { 'Prefer': 'return=minimal' }
-    });
-  }
-  vendors = vendors.filter(x => x.id !== currentId);
-  buildTabs(); renderVendors();
-  closeModal('viewModal');
+async function deleteCurrent(id = currentId, button) {
+  if (!adminSession || button?.disabled) return;
+  const vendor = vendors.find(v=>v.id===id);
+  if (!vendor || !confirm('Permanently delete "'+vendor.name+'" and all its ratings and comments? This cannot be undone.')) return;
+  if(button) button.disabled=true;
+  try {
+    const rows=await supaFetch('vendors?id=eq.'+encodeURIComponent(id), {method:'DELETE',headers:{Authorization:'Bearer '+adminSession.access_token,Prefer:'return=representation'}});
+    if (!Array.isArray(rows)||!rows.some(v=>v.id===id)) throw new Error('Vendor deletion was not confirmed. Refresh before retrying.');
+    vendors=vendors.filter(v=>v.id!==id);
+    buildTabs(); renderVendors(); closeModal('viewModal');
+    if(document.getElementById('categoryAdminModal').classList.contains('open')) renderCategoryAdminList();
+  } catch(e) { alert(e.message); console.error(e); }
+  finally { if(button) button.disabled=false; }
+}
+async function deleteReview(id,vendorId,button) {
+  if (!adminSession || button?.disabled || !confirm('Permanently delete this rating and comment?')) return;
+  if(button) button.disabled=true;
+  try {
+    const rows=await supaFetch('vendor_votes?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+adminSession.access_token,Prefer:'return=representation'}});
+    if(!Array.isArray(rows)||!rows.some(v=>v.id===id)) throw new Error('Rating deletion was not confirmed. Refresh before retrying.');
+    await loadVotes(vendorId);
+  } catch(e) { alert(e.message); console.error(e); }
+  finally { if(button) button.disabled=false; }
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
