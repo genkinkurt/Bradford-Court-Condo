@@ -214,7 +214,7 @@
 <header>
   <div class="logo" onclick="event.preventDefault();goHome();" style="cursor:pointer;display:flex;align-items:center;gap:10px;">Bradford Court</div>
   <div class="header-actions">
-    <button class="btn btn-ghost btn-sm" id="manageCatBtn" hidden style="display:none" onclick="openCategoryAdmin()">+ Add Category</button>
+    <button class="btn btn-ghost btn-sm" id="manageCatBtn" hidden style="display:none" onclick="openCategoryAdmin()">Manage Categories</button>
     <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="adminAction()">Admin</button>
     <button class="btn btn-primary" onclick="openAdd()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -257,11 +257,12 @@
 <p style="font-size:12px;color:#666">Residents do not need to sign in.</p></div></div>
 
 <div class="modal-overlay" id="categoryAdminModal"><div class="modal">
-<div class="modal-header"><div class="modal-title">Add Category</div><button class="modal-close" onclick="closeModal('categoryAdminModal')">✕</button></div>
+<div class="modal-header"><div class="modal-title">Manage Categories</div><button class="modal-close" onclick="closeModal('categoryAdminModal')">✕</button></div>
 <form onsubmit="event.preventDefault();saveStandaloneCategory()">
 <div class="form-row"><label class="field-label" for="standaloneCategory">Category name *</label><input id="standaloneCategory" maxlength="120" required placeholder="e.g. Plumbing"></div>
 <p style="font-size:13px;color:#666">Save a category now and add service providers later.</p>
 <p id="categoryAdminStatus" role="status" style="font-size:13px"></p>
+<div style="margin:16px 0"><strong>Existing categories</strong><p style="font-size:12px;color:#666">Move vendors to another category before deleting a category.</p><div id="categoryAdminList" style="max-height:240px;overflow:auto"></div></div>
 <div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="closeModal('categoryAdminModal')">Cancel</button><button type="submit" class="btn btn-primary" id="categoryAdminSave">Save Category</button></div>
 </form></div></div>
 <!-- ADD/EDIT MODAL -->
@@ -395,10 +396,34 @@ async function loadStandaloneCategories() {
   standaloneCategories = rows.map(row=>row.name);
   buildTabs();
 }
+function renderCategoryAdminList() {
+  const list=document.getElementById('categoryAdminList');
+  list.replaceChildren();
+  for (const name of allCategories()) {
+    const count=vendors.filter(v=>(v.category||'').trim().toLowerCase()===name.toLowerCase()).length;
+    const row=document.createElement('div'); row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ddd';
+    const label=document.createElement('span'); label.style.flex='1'; label.textContent=name+' ('+count+' vendors)';
+    const button=document.createElement('button'); button.type='button'; button.className='btn btn-ghost btn-sm'; button.textContent='Delete'; button.style.color='#a32626'; button.disabled=count>0; button.onclick=()=>deleteStandaloneCategory(name,button);
+    row.append(label,button); list.append(row);
+  }
+  if (!list.childElementCount) list.textContent='No categories yet.';
+}
+async function deleteStandaloneCategory(name,button) {
+  if (!adminSession || button.disabled || !confirm('Delete category "'+name+'"? No vendor records will be deleted.')) return;
+  const status=document.getElementById('categoryAdminStatus'); button.disabled=true; status.textContent='Deleting…';
+  try {
+    const deleted=await supaFetch('rpc/delete_empty_vendor_category',{method:'POST',body:JSON.stringify({category_name:name}),headers:{Authorization:'Bearer '+adminSession.access_token}});
+    if (deleted!==true) throw new Error('Category not found. Refresh before retrying.');
+    standaloneCategories=standaloneCategories.filter(c=>c.trim().toLowerCase()!==name.toLowerCase());
+    if(activeTab.toLowerCase()===name.toLowerCase()) { activeTab='all'; if(!document.getElementById('searchInput').value) onSearch(); }
+    buildTabs(); renderCategoryAdminList(); status.textContent='Category deleted.';
+  } catch(e) { status.textContent=e.message; console.error(e); button.disabled=false; }
+}
 function openCategoryAdmin() {
   if (!adminSession) return;
   document.getElementById('standaloneCategory').value = '';
   document.getElementById('categoryAdminStatus').textContent = '';
+  renderCategoryAdminList();
   document.getElementById('categoryAdminModal').classList.add('open');
   document.getElementById('standaloneCategory').focus();
 }
@@ -413,7 +438,7 @@ async function saveStandaloneCategory() {
     if (allCategories().some(c=>c.toLowerCase()===name.toLowerCase())) { status.textContent='This category already exists.'; return; }
     const rows=await supaFetch('vendor_categories',{method:'POST',body:JSON.stringify({name}),headers:{Authorization:'Bearer '+adminSession.access_token,Prefer:'return=representation'}});
     if (!rows?.[0]?.name) throw new Error('Category save could not be confirmed. Refresh before retrying.');
-    standaloneCategories.push(rows[0].name); buildTabs();
+    standaloneCategories.push(rows[0].name); buildTabs(); renderCategoryAdminList();
     status.textContent='Category saved. You can add another or close this window.'; input.value=''; input.focus();
   } catch(e) { status.textContent=e.message; console.error(e); }
   finally { btn.disabled=false; }
