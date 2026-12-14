@@ -74,6 +74,8 @@
   .btn-primary:hover { background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(253,82,71,0.35); }
   .btn-outline { background: transparent; color: var(--cream); border: 1.5px solid rgba(250,245,231,0.3); }
   .btn-outline:hover { background: rgba(250,245,231,0.1); border-color: var(--cream); }
+  #manageCatBtn:hover, #adminBtn:hover { background: var(--cream); color: var(--deep); border-color: var(--cream); }
+  #manageCatBtn:focus-visible, #adminBtn:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
   .btn-ghost { background: transparent; color: var(--deep); border: 1.5px solid var(--cream-darker); }
   .btn-ghost:hover { background: var(--cream-dark); }
   .btn-danger { background: transparent; color: var(--red); border: 1.5px solid var(--red); }
@@ -214,8 +216,8 @@
 <header>
   <div class="logo" onclick="event.preventDefault();goHome();" style="cursor:pointer;display:flex;align-items:center;gap:10px;">Bradford Court</div>
   <div class="header-actions">
-    <button class="btn btn-ghost btn-sm" id="manageCatBtn" hidden style="display:none" onclick="openCategoryAdmin()">Manage Categories</button>
-    <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="adminAction()">Admin</button>
+    <button class="btn btn-outline btn-sm" id="manageCatBtn" hidden style="display:none" onclick="openCategoryAdmin()">Manage Categories</button>
+    <button class="btn btn-outline btn-sm" id="adminBtn" onclick="adminAction()">Admin</button>
     <button class="btn btn-primary" onclick="openAdd()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       Add Service Provider
