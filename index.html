@@ -214,6 +214,7 @@
 <header>
   <div class="logo" onclick="event.preventDefault();goHome();" style="cursor:pointer;display:flex;align-items:center;gap:10px;">Bradford Court</div>
   <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="adminAction()">Admin</button>
     <button class="btn btn-primary" onclick="openAdd()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       Add Service Provider
@@ -231,7 +232,7 @@
       </div>
     </div>
     <div class="browse-row">
-      <select class="browse-select" id="gotoSelect" onchange="event.preventDefault();gotoCategory(this)"><option value="">Browse by category...</option><option value="Appliance Repair">Appliance Repair</option><option value="Appraiser">Appraiser</option><option value="Arborist">Arborist</option><option value="Architect">Architect</option><option value="Art Transport">Art Transport</option><option value="Assistant">Assistant</option><option value="Builder">Builder</option><option value="CPA&#39;S">CPA'S</option><option value="Carpet Cleaning">Carpet Cleaning</option><option value="Chimney Repair">Chimney Repair</option><option value="Cleaner">Cleaner</option><option value="Closing/Referral Gifts">Closing/Referral Gifts</option><option value="Commercial Broker">Commercial Broker</option><option value="Concrete/Masonry">Concrete/Masonry</option><option value="Contractor">Contractor</option><option value="Crawl Space/Attic">Crawl Space/Attic</option><option value="Earthquake Retrofit">Earthquake Retrofit</option><option value="Electrician">Electrician</option><option value="Energy/Space Clearing">Energy/Space Clearing</option><option value="Estate Organizers">Estate Organizers</option><option value="Family Attorney">Family Attorney</option><option value="Fencing">Fencing</option><option value="Flooring">Flooring</option><option value="Floral Arrangements">Floral Arrangements</option><option value="Foundation">Foundation</option><option value="HOA Document Review">HOA Document Review</option><option value="HVAC">HVAC</option><option value="Handyman">Handyman</option><option value="Home Inspector">Home Inspector</option><option value="Insulation">Insulation</option><option value="Insurance">Insurance</option><option value="Interior Designer">Interior Designer</option><option value="Junk Removal">Junk Removal</option><option value="Land Use/Development">Land Use/Development</option><option value="Landscaping">Landscaping</option><option value="Law Firms">Law Firms</option><option value="Mobile Detailing">Mobile Detailing</option><option value="Mold Clean Up">Mold Clean Up</option><option value="Mortgage Lender">Mortgage Lender</option><option value="Mover">Mover</option><option value="Painter">Painter</option><option value="Pest Control">Pest Control</option><option value="Photographers">Photographers</option><option value="Plumber">Plumber</option><option value="Pool Inspector">Pool Inspector</option><option value="Property Manager">Property Manager</option><option value="Radiator Repair">Radiator Repair</option><option value="Real Estate Attorney">Real Estate Attorney</option><option value="Roof &amp; Gutter Cleaner">Roof &amp; Gutter Cleaner</option><option value="Roofer">Roofer</option><option value="Sewer Inspectors">Sewer Inspectors</option><option value="Sewer Repair">Sewer Repair</option><option value="Siding Work">Siding Work</option><option value="Small Business Attorney">Small Business Attorney</option><option value="Stager">Stager</option><option value="Stone Countertops">Stone Countertops</option><option value="Surveyor">Surveyor</option><option value="Tax Accountants">Tax Accountants</option><option value="Title/Escrow">Title/Escrow</option><option value="Window Cleaner/Washing">Window Cleaner/Washing</option><option value="Window Repair">Window Repair</option></select>
+      <select class="browse-select" id="gotoSelect" onchange="event.preventDefault();gotoCategory(this)"><option value="">Browse by category...</option></select>
     </div>
   </div>
 
@@ -245,6 +246,15 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="adminModal"><div class="modal">
+<div class="modal-header"><div class="modal-title">Administrator sign in</div><button class="modal-close" onclick="closeModal('adminModal')">✕</button></div>
+<form onsubmit="event.preventDefault();signInAdmin()">
+<div class="form-row"><label class="field-label" for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" required></div>
+<div class="form-row"><label class="field-label" for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
+<p id="adminStatus" role="status" style="font-size:12px"></p>
+<div class="modal-footer"><button class="btn btn-primary" id="adminSubmit" type="submit">Sign in</button></div></form>
+<p style="font-size:12px;color:#666">Residents do not need to sign in.</p></div></div>
+
 <!-- ADD/EDIT MODAL -->
 <div class="modal-overlay" id="addModal">
   <div class="modal">
@@ -257,73 +267,12 @@
       <div class="form-row"><label class="field-label" >Category *</label>
         <select id="f-cat">
           <option value="">— select —</option>
-          <option>Appliance Repair</option>
-          <option>Appraiser</option>
-          <option>Arborist</option>
-          <option>Architect</option>
-          <option>Art Transport</option>
-          <option>Assistant</option>
-          <option>Builder</option>
-          <option>CPA'S</option>
-          <option>Carpet Cleaning</option>
-          <option>Chimney Repair</option>
-          <option>Cleaner</option>
-          <option>Closing/Referral Gifts</option>
-          <option>Commercial Broker</option>
-          <option>Concrete/Masonry</option>
-          <option>Contractor</option>
-          <option>Crawl Space/Attic</option>
-          <option>Earthquake Retrofit</option>
-          <option>Electrician</option>
-          <option>Energy/Space Clearing</option>
-          <option>Estate Organizers</option>
-          <option>Family Attorney</option>
-          <option>Fencing</option>
-          <option>Flooring</option>
-          <option>Floral Arrangements</option>
-          <option>Foundation</option>
-          <option>HOA Document Review</option>
-          <option>HVAC</option>
-          <option>Handyman</option>
-          <option>Home Inspector</option>
-          <option>Insulation</option>
-          <option>Insurance</option>
-          <option>Interior Designer</option>
-          <option>Junk Removal</option>
-          <option>Land Use/Development</option>
-          <option>Landscaping</option>
-          <option>Law Firms</option>
-          <option>Mobile Detailing</option>
-          <option>Mold Clean Up</option>
-          <option>Mortgage Lender</option>
-          <option>Mover</option>
-          <option>Painter</option>
-          <option>Pest Control</option>
-          <option>Photographers</option>
-          <option>Plumber</option>
-          <option>Pool Inspector</option>
-          <option>Property Manager</option>
-          <option>Radiator Repair</option>
-          <option>Real Estate Attorney</option>
-          <option>Roof &amp; Gutter Cleaner</option>
-          <option>Roofer</option>
-          <option>Sewer Inspectors</option>
-          <option>Sewer Repair</option>
-          <option>Siding Work</option>
-          <option>Small Business Attorney</option>
-          <option>Stager</option>
-          <option>Stone Countertops</option>
-          <option>Surveyor</option>
-          <option>Tax Accountants</option>
-          <option>Title/Escrow</option>
-          <option>Window Cleaner/Washing</option>
-          <option>Window Repair</option>
         </select>
-        <div id="addCatSection" style="display:none;margin-top:6px;">
+        <div id="addCatSection" style="margin-top:6px;">
           <button type="button" class="btn btn-ghost btn-sm" onclick="toggleNewCategory()" id="addCatToggle" style="font-size:12px;padding:4px 10px;">+ Add new category</button>
           <div id="newCatWrap" style="display:none;margin-top:8px;">
             <div style="display:flex;gap:8px;margin-top:4px;">
-              <input type="text" id="newCatInput" placeholder="e.g. Landscaper" style="flex:1;padding:7px 10px;font-size:13px;border-radius:var(--radius);border:1.5px solid var(--cream-darker);font-family:var(--font-body);outline:none;" />
+              <input type="text" id="newCatInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewCategory();}" placeholder="e.g. Landscaper" style="flex:1;padding:7px 10px;font-size:13px;border-radius:var(--radius);border:1.5px solid var(--cream-darker);font-family:var(--font-body);outline:none;" />
               <button type="button" class="btn btn-primary btn-sm" onclick="addNewCategory()" style="white-space:nowrap;">Add</button>
             </div>
           </div>
@@ -423,6 +372,27 @@ function goHome() {
 const SUPA_URL = 'https://oaiiosrbyyablmvacrlm.supabase.co'; // Enter your own Supabase project URL
 const SUPA_KEY = 'sb_publishable_7yV2kFhZ1KMZfOCVlXi_IA_X_UEVju-'; // Enter your own publishable key
 
+let adminSession = null;
+function adminAction() {
+  if (adminSession) { adminSession = null; document.getElementById('adminBtn').textContent = 'Admin'; if(editingId) closeModal('addModal'); editingId=null; refreshAdminCards(); return; }
+  document.getElementById('adminStatus').textContent = '';
+  document.getElementById('adminModal').classList.add('open');
+}
+function refreshAdminCards() {
+  if (document.getElementById('vendorHeader').style.display !== 'none') renderVendors();
+}
+async function signInAdmin() {
+  const btn=document.getElementById('adminSubmit'), status=document.getElementById('adminStatus'), pass=document.getElementById('adminPassword');
+  btn.disabled=true; status.textContent='Signing in…';
+  try {
+    const res=await fetch(SUPA_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('adminEmail').value.trim(),password:pass.value})});
+    const data=await res.json();
+    if(!res.ok || !data.access_token) throw new Error(data.msg || data.message || 'Sign in failed.');
+    const allowed=await supaFetch('rpc/is_vendor_admin',{method:'POST',body:'{}',headers:{Authorization:'Bearer '+data.access_token}});
+    if(allowed!==true) throw new Error('This account is not authorized to edit vendors.');
+    adminSession=data; document.getElementById('adminBtn').textContent='Admin sign out'; closeModal('adminModal'); refreshAdminCards();
+  } catch(e) { status.textContent=e.message; } finally { pass.value=''; btn.disabled=false; }
+}
 async function supaFetch(path, options = {}) {
   if (!SUPA_URL || !SUPA_KEY) throw new Error('Supabase is not configured.');
   const { headers: extraHeaders = {}, ...rest } = options;
@@ -683,6 +653,7 @@ function renderVendors() {
           <div class="vote-comments-list" id="comments-${esc(v.id)}"></div>
         </div>
         <div class="card-actions-row">
+          ${adminSession ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editCurrentFromCard('${esc(v.id)}')">Edit</button>` : ''}
           <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();document.getElementById('card-${esc(v.id)}').classList.remove('expanded')">Collapse</button>
         </div>
       </div>
@@ -711,23 +682,11 @@ function addNewCategory() {
   const newCat = input.value.trim();
   if (!newCat) return;
   const select = document.getElementById('f-cat');
-  // Check if already exists
-  const exists = Array.from(select.options).some(o => o.value.toLowerCase() === newCat.toLowerCase());
-  if (exists) {
-    select.value = newCat;
+  const existing = Array.from(select.options).find(o => o.value.toLowerCase() === newCat.toLowerCase());
+  if (existing) {
+    select.value = existing.value;
   } else {
-    // Add new option in alphabetical order
-    const option = new Option(newCat, newCat);
-    const options = Array.from(select.options).slice(1); // skip the "— select —"
-    let inserted = false;
-    for (let i = 0; i < options.length; i++) {
-      if (newCat.toLowerCase() < options[i].value.toLowerCase()) {
-        select.insertBefore(option, options[i]);
-        inserted = true;
-        break;
-      }
-    }
-    if (!inserted) select.appendChild(option);
+    select.add(new Option(newCat, newCat));
     select.value = newCat;
   }
   // Hide the input
@@ -736,24 +695,14 @@ function addNewCategory() {
   input.value = '';
 }
 
-const ADMIN_PASS = ''; // Configure secure admin authentication before deployment
-
-function unlockAdminCategory() {
-  if (!ADMIN_PASS) { alert('Admin access is not configured.'); return; }
-  const entered = prompt('Enter admin password to add a new category:');
-  if (entered === ADMIN_PASS) {
-    document.getElementById('addCatSection').style.display = 'block';
-    localStorage.setItem('ern_admin', '1');
-  } else if (entered !== null) {
-    alert('Incorrect password.');
-  }
-}
-
-function checkAdminOnOpen() {
-  if (localStorage.getItem('ern_admin') === '1') {
-    const sec = document.getElementById('addCatSection');
-    if (sec) sec.style.display = 'block';
-  }
+function populateVendorCategories() {
+  const select = document.getElementById('f-cat');
+  const categories = [...new Set(vendors.map(v => v.category).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  select.replaceChildren(new Option('— select —', ''));
+  categories.forEach(category => select.add(new Option(category, category)));
+  document.getElementById('newCatWrap').style.display = 'none';
+  document.getElementById('addCatToggle').textContent = '+ Add new category';
+  document.getElementById('newCatInput').value = '';
 }
 
 async function openAdd() {
@@ -765,8 +714,8 @@ async function openAdd() {
     if (el) el.value = '';
   });
   document.getElementById('f-addedby').value = '';
-  const selectedCategory = (activeTab && activeTab !== 'all') ? activeTab : '';
-  document.getElementById('f-cat').value = selectedCategory;
+  populateVendorCategories();
+  document.getElementById('f-cat').value = '';
 
   document.getElementById('addModal').classList.add('open');
 }
@@ -774,6 +723,7 @@ async function openAdd() {
 
 async function saveVendor() {
   const name = document.getElementById('f-name').value.trim();
+  if (document.getElementById('newCatInput').value.trim()) addNewCategory();
   if (!name) { document.getElementById('f-name').focus(); return; }
   if (!document.getElementById('f-cat').value) { alert('Please select a category.'); document.getElementById('f-cat').focus(); return; }
   const addedBy = document.getElementById('f-addedby').value.trim();
@@ -802,13 +752,16 @@ async function saveVendor() {
     added_by: addedBy,
   };
   try {
-    const result = await supaFetch('vendors', {method:'POST', body:JSON.stringify(v), headers:{Prefer:'return=representation'}});
+    const targetId = editingId;
+    if (targetId && !adminSession) throw new Error('Please sign in as administrator.');
+    const result = await supaFetch(targetId ? 'vendors?id=eq.' + encodeURIComponent(targetId) : 'vendors', {method:targetId?'PATCH':'POST', body:JSON.stringify(v), headers:{Prefer:'return=representation', ...(targetId?{Authorization:'Bearer '+adminSession.access_token}:{})}});
     if (!result || !result[0] || !result[0].id) throw new Error('No saved vendor returned');
-    vendors.push(result[0]);
+    if (targetId) vendors = vendors.map(item => item.id === targetId ? result[0] : item); else vendors.push(result[0]);
+    editingId = null;
     document.getElementById('searchInput').value = result[0].name;
     buildTabs(); onSearch(); closeModal('addModal');
   } catch(e) { alert('Database error: ' + e.message + '\nRefresh before retrying.'); console.error(e); }
-  finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Service Provider'; }
+  finally { saveBtn.disabled = false; saveBtn.textContent = editingId ? 'Update Service Provider' : 'Save Service Provider'; }
 }
 
 function viewVendor(id) {
@@ -844,6 +797,8 @@ function deleteFromCard(id) {
 }
 
 function editCurrent() {
+  if (!adminSession) return;
+  populateVendorCategories();
   const v = vendors.find(x => x.id === currentId);
   if (!v) return;
   closeModal('viewModal');
@@ -863,6 +818,7 @@ function editCurrent() {
 }
 
 async function deleteCurrent() {
+  return; // Deletion remains in Supabase dashboard.
   if (!confirm('Delete this vendor? This cannot be undone.')) return;
   const isSeedVendor = SEED_VENDORS.some(s => s.id === currentId);
   if (!isSeedVendor) {
