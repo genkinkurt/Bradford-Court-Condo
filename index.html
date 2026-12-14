@@ -214,6 +214,7 @@
 <header>
   <div class="logo" onclick="event.preventDefault();goHome();" style="cursor:pointer;display:flex;align-items:center;gap:10px;">Bradford Court</div>
   <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" id="manageCatBtn" hidden style="display:none" onclick="openCategoryAdmin()">+ Add Category</button>
     <button class="btn btn-ghost btn-sm" id="adminBtn" onclick="adminAction()">Admin</button>
     <button class="btn btn-primary" onclick="openAdd()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -255,6 +256,14 @@
 <div class="modal-footer"><button class="btn btn-primary" id="adminSubmit" type="submit">Sign in</button></div></form>
 <p style="font-size:12px;color:#666">Residents do not need to sign in.</p></div></div>
 
+<div class="modal-overlay" id="categoryAdminModal"><div class="modal">
+<div class="modal-header"><div class="modal-title">Add Category</div><button class="modal-close" onclick="closeModal('categoryAdminModal')">✕</button></div>
+<form onsubmit="event.preventDefault();saveStandaloneCategory()">
+<div class="form-row"><label class="field-label" for="standaloneCategory">Category name *</label><input id="standaloneCategory" maxlength="120" required placeholder="e.g. Plumbing"></div>
+<p style="font-size:13px;color:#666">Save a category now and add service providers later.</p>
+<p id="categoryAdminStatus" role="status" style="font-size:13px"></p>
+<div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="closeModal('categoryAdminModal')">Cancel</button><button type="submit" class="btn btn-primary" id="categoryAdminSave">Save Category</button></div>
+</form></div></div>
 <!-- ADD/EDIT MODAL -->
 <div class="modal-overlay" id="addModal">
   <div class="modal">
@@ -373,12 +382,51 @@ const SUPA_URL = 'https://oaiiosrbyyablmvacrlm.supabase.co'; // Enter your own S
 const SUPA_KEY = 'sb_publishable_7yV2kFhZ1KMZfOCVlXi_IA_X_UEVju-'; // Enter your own publishable key
 
 let adminSession = null;
+let standaloneCategories = [];
+function allCategories() {
+  const names = new Map();
+  [...vendors.map(v => v.category), ...standaloneCategories].filter(Boolean).forEach(c => {
+    const name = c.trim(); if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  });
+  return [...names.values()].sort((a,b)=>a.localeCompare(b));
+}
+async function loadStandaloneCategories() {
+  const rows = await supaFetch('vendor_categories?select=name&order=name.asc');
+  standaloneCategories = rows.map(row=>row.name);
+  buildTabs();
+}
+function openCategoryAdmin() {
+  if (!adminSession) return;
+  document.getElementById('standaloneCategory').value = '';
+  document.getElementById('categoryAdminStatus').textContent = '';
+  document.getElementById('categoryAdminModal').classList.add('open');
+  document.getElementById('standaloneCategory').focus();
+}
+async function saveStandaloneCategory() {
+  const input=document.getElementById('standaloneCategory'), status=document.getElementById('categoryAdminStatus'), btn=document.getElementById('categoryAdminSave');
+  const name=input.value.trim();
+  if (!adminSession || btn.disabled) return;
+  if (!name) { status.textContent='Enter a category name.'; return; }
+  btn.disabled=true; status.textContent='Saving…';
+  try {
+    await loadStandaloneCategories();
+    if (allCategories().some(c=>c.toLowerCase()===name.toLowerCase())) { status.textContent='This category already exists.'; return; }
+    const rows=await supaFetch('vendor_categories',{method:'POST',body:JSON.stringify({name}),headers:{Authorization:'Bearer '+adminSession.access_token,Prefer:'return=representation'}});
+    if (!rows?.[0]?.name) throw new Error('Category save could not be confirmed. Refresh before retrying.');
+    standaloneCategories.push(rows[0].name); buildTabs();
+    status.textContent='Category saved. You can add another or close this window.'; input.value=''; input.focus();
+  } catch(e) { status.textContent=e.message; console.error(e); }
+  finally { btn.disabled=false; }
+}
+
 function adminAction() {
   if (adminSession) { adminSession = null; document.getElementById('adminBtn').textContent = 'Admin'; if(editingId) closeModal('addModal'); editingId=null; refreshAdminCards(); return; }
   document.getElementById('adminStatus').textContent = '';
   document.getElementById('adminModal').classList.add('open');
 }
 function refreshAdminCards() {
+  const b=document.getElementById('manageCatBtn'); b.hidden=!adminSession; b.style.display=adminSession?'':'none';
+  if (!adminSession) closeModal('categoryAdminModal');
   if (document.getElementById('vendorHeader').style.display !== 'none') renderVendors();
 }
 async function signInAdmin() {
@@ -511,6 +559,7 @@ async function load() {
       vendors = [...SEED_VENDORS, ...newVendors];
     }
   } catch(e) { console.warn(e); document.querySelector('.hero-sub').textContent = 'Vendor database unavailable. Check Supabase configuration or refresh.'; }
+  try { await loadStandaloneCategories(); } catch(e) { console.warn('Standalone categories unavailable:',e); }
   buildTabs();
   // Don't render vendors on load — homepage shows only search + category grid
 }
@@ -535,7 +584,7 @@ function esc(s) {
 }
 
 function buildTabs() {
-  const usedCats = [...new Set(vendors.map(v => v.category).filter(Boolean))].sort();
+  const usedCats = allCategories();
   if (activeTab === 'all' && usedCats.length) activeTab = usedCats[0];
   const sel = document.getElementById('gotoSelect');
   if (sel) {
@@ -580,7 +629,7 @@ function setTab(t) {
 }
 
 function renderStats() {
-  const cats = [...new Set(vendors.map(v => v.category).filter(Boolean))];
+  const cats = allCategories();
   document.getElementById('statsRow').innerHTML = `
     <div class="stat-card"><div class="stat-label">Total Vendors</div><div class="stat-value red">${vendors.length}</div></div>
     <div class="stat-card"><div class="stat-label">Categories</div><div class="stat-value">${cats.length}</div></div>
@@ -604,7 +653,7 @@ function onSearch() {
 
 function renderVendors() {
   const q = document.getElementById('searchInput').value.toLowerCase();
-  let list = q ? vendors : vendors.filter(v => v.category === activeTab);
+  let list = q ? vendors : vendors.filter(v => (v.category||'').trim().toLowerCase() === activeTab.toLowerCase());
   if (q) list = list.filter(v => [v.name,v.category,v.notes,v.contact,v.email,v.phone].join(' ').toLowerCase().includes(q));
   document.getElementById('sectionTitle').textContent = q ? 'Search results' : activeTab;
   document.getElementById('resultCount').textContent = `${list.length} vendor${list.length!==1?'s':''}`;
@@ -697,7 +746,7 @@ function addNewCategory() {
 
 function populateVendorCategories() {
   const select = document.getElementById('f-cat');
-  const categories = [...new Set(vendors.map(v => v.category).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  const categories = allCategories();
   select.replaceChildren(new Option('— select —', ''));
   categories.forEach(category => select.add(new Option(category, category)));
   document.getElementById('newCatWrap').style.display = 'none';
@@ -810,7 +859,7 @@ function editCurrent() {
   document.getElementById('f-phone').value = v.phone||'';
   document.getElementById('f-email').value = v.email||'';
   document.getElementById('f-addr').value = v.address||'';
-  document.getElementById('f-cat').value = v.category||'';
+  document.getElementById('f-cat').value = allCategories().find(c=>c.toLowerCase()===(v.category||'').trim().toLowerCase())||'';
   document.getElementById('f-notes').value = v.notes||'';
   document.getElementById('f-website').value = v.website||'';
   document.getElementById('f-addedby').value = v.added_by||'';
