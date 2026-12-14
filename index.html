@@ -184,6 +184,7 @@
   .vote-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 30px; border: 1.5px solid var(--cream-darker); background: transparent; font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: #888; }
   .vote-btn.voted-up { background: #e6f4ea; border-color: #34a853; color: #1a7a35; }
   .vote-btn.voted-down { background: #fce8e6; border-color: #FD5247; color: #a32d2d; }
+  .vote-btn[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; font-weight: 700; }
   .vote-btn svg { width: 15px; height: 15px; }
   .vote-name-wrap { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
   .vote-name-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: #aaa; white-space: nowrap; }
@@ -452,8 +453,8 @@ async function loadVotes(vendorId) {
 
   if (countEl) {
     countEl.innerHTML = `
-      <button type="button" class="vote-btn voted-up" onclick="openVote('${esc(vendorId)}','up')" aria-label="Recommend this vendor">👍 ${up}</button>
-      <button type="button" class="vote-btn voted-down" onclick="openVote('${esc(vendorId)}','down')" aria-label="Do not recommend this vendor">👎 ${down}</button>
+      <button type="button" class="vote-btn voted-up" onclick="openVote('${esc(vendorId)}','up')" aria-pressed="false" aria-label="Recommend this vendor">👍 ${up}</button>
+      <button type="button" class="vote-btn voted-down" onclick="openVote('${esc(vendorId)}','down')" aria-pressed="false" aria-label="Do not recommend this vendor">👎 ${down}</button>
       <span style="font-size:11px;color:#bbb;">${up + down} rating${up + down !== 1 ? 's' : ''}</span>`;
   }
 
@@ -494,14 +495,21 @@ async function loadVotes(vendorId) {
 
 function openVote(id, vote) {
   const form = document.getElementById('vote-form-' + id);
+  if (form.querySelector('button[type=submit]').disabled) return;
   form.hidden = false;
   form.dataset.vote = vote;
+  document.getElementById('vote-feedback-' + id).textContent = '';
+  document.querySelectorAll('#votes-' + CSS.escape(id) + ' .vote-btn').forEach((button, i) => button.setAttribute('aria-pressed', String(i === (vote === 'up' ? 0 : 1))));
   document.getElementById('vote-title-' + id).textContent = vote === 'up' ? 'Recommend this vendor' : 'Do not recommend this vendor';
   document.getElementById('vote-status-' + id).textContent = '';
   document.getElementById('reviewer-' + id).focus();
 }
 function cancelVote(id) {
-  document.getElementById('vote-form-' + id).hidden = true;
+  const form = document.getElementById('vote-form-' + id);
+  if (form.querySelector('button[type=submit]').disabled) return;
+  form.hidden = true;
+  delete form.dataset.vote;
+  document.querySelectorAll('#votes-' + CSS.escape(id) + ' .vote-btn').forEach(button => button.setAttribute('aria-pressed', 'false'));
 }
 async function submitVote(id) {
   const form = document.getElementById('vote-form-' + id);
@@ -512,6 +520,7 @@ async function submitVote(id) {
   if (!name.value.trim()) { status.textContent = 'Please enter your name.'; name.focus(); return; }
   if (btn.disabled || !['up','down'].includes(form.dataset.vote)) return;
   btn.disabled = true;
+  btn.textContent = 'Saving...';
   status.textContent = 'Saving...';
   try {
     await supaFetch('vendor_votes', {method:'POST', body:JSON.stringify({vendor_id:id, vote:form.dataset.vote, reviewer_name:name.value.trim(), comment:comment.value.trim() || null}), headers:{Prefer:'return=minimal'}});
@@ -519,7 +528,7 @@ async function submitVote(id) {
     document.getElementById('vote-feedback-' + id).textContent = 'Thank you! Your rating was saved.';
     await loadVotes(id);
   } catch(e) { status.textContent = 'Could not save your rating. Please try again.'; console.error(e); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = false; btn.textContent = 'Save rating'; }
 }
 
 async function load() {
@@ -660,14 +669,14 @@ function renderVendors() {
         </div>
         <div class="vote-section" onclick="event.stopPropagation()">
           <div class="vote-counts" id="votes-${esc(v.id)}"><span class="vote-loading">Loading ratings...</span></div>
-          <div style="font-size:12px;color:#666;margin-bottom:8px">Used this vendor? Rating is optional.</div>
+          <div style="font-size:12px;color:#666;margin-bottom:8px">Used this vendor? Select a thumbs-up or thumbs-down, then save your rating.</div>
           <form id="vote-form-${esc(v.id)}" hidden onsubmit="event.preventDefault();submitVote('${esc(v.id)}')">
             <div id="vote-title-${esc(v.id)}" style="font-weight:600;margin-bottom:8px"></div>
             <label class="vote-name-label" for="reviewer-${esc(v.id)}">Your name *</label>
             <input class="vote-name-input" style="width:100%;box-sizing:border-box" id="reviewer-${esc(v.id)}" placeholder="Your full name" maxlength="60" required>
             <div class="vote-comment-wrap"><input class="vote-comment-input" id="comment-${esc(v.id)}" placeholder="Comment (optional)" maxlength="200"></div>
             <p style="font-size:11px;color:#666">Your name and rating will be publicly visible.</p>
-            <div class="vote-comment-wrap"><button type="submit" class="vote-submit">Submit rating</button><button type="button" class="btn btn-ghost btn-sm" onclick="cancelVote('${esc(v.id)}')">Cancel</button></div>
+            <div class="vote-comment-wrap"><button type="submit" class="vote-submit">Save rating</button><button type="button" class="btn btn-ghost btn-sm" onclick="cancelVote('${esc(v.id)}')">Cancel</button></div>
             <div role="status" id="vote-status-${esc(v.id)}" style="font-size:12px;color:var(--deep)"></div>
           </form>
           <div role="status" id="vote-feedback-${esc(v.id)}" style="font-size:12px"></div>
